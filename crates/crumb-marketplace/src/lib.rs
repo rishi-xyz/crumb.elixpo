@@ -1132,6 +1132,7 @@ fn set_private_permissions(path: &Path) -> Result<()> {
 }
 
 #[cfg(not(unix))]
+#[allow(clippy::unnecessary_wraps)]
 fn set_private_permissions(_path: &Path) -> Result<()> {
     Ok(())
 }

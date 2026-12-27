@@ -478,6 +478,7 @@ fn set_private_file_permissions(file: &File) -> std::io::Result<()> {
 }
 
 #[cfg(not(unix))]
+#[allow(clippy::unnecessary_wraps)]
 fn set_private_file_permissions(_file: &File) -> std::io::Result<()> {
     Ok(())
 }
@@ -488,6 +489,7 @@ fn sync_parent(parent: &Path) -> std::io::Result<()> {
 }
 
 #[cfg(not(unix))]
+#[allow(clippy::unnecessary_wraps)]
 fn sync_parent(_parent: &Path) -> std::io::Result<()> {
     Ok(())
 }

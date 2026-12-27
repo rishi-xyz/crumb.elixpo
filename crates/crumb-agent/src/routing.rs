@@ -491,12 +491,11 @@ fn normalize_command(command: &str) -> String {
     let command = command.trim_matches(['\'', '"']);
     #[cfg(windows)]
     {
-        let path = Path::new(command);
-        return path
+        Path::new(command)
             .file_stem()
             .and_then(|name| name.to_str())
             .unwrap_or(command)
-            .to_ascii_lowercase();
+            .to_ascii_lowercase()
     }
     #[cfg(not(windows))]
     command.to_owned()

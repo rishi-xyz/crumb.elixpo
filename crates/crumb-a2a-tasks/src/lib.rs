@@ -804,6 +804,7 @@ fn set_private_file_permissions(file: &File) -> std::io::Result<()> {
 }
 
 #[cfg(not(unix))]
+#[allow(clippy::unnecessary_wraps)]
 fn set_private_file_permissions(_file: &File) -> std::io::Result<()> {
     Ok(())
 }
@@ -815,6 +816,7 @@ fn set_private_directory_permissions(path: &Path) -> std::io::Result<()> {
 }
 
 #[cfg(not(unix))]
+#[allow(clippy::unnecessary_wraps)]
 fn set_private_directory_permissions(_path: &Path) -> std::io::Result<()> {
     Ok(())
 }
@@ -828,6 +830,7 @@ fn sync_directory(path: &Path) -> Result<()> {
 }
 
 #[cfg(not(unix))]
+#[allow(clippy::unnecessary_wraps)]
 fn sync_directory(_path: &Path) -> Result<()> {
     Ok(())
 }
