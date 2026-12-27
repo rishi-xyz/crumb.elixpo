@@ -117,6 +117,8 @@ mod copy_command;
 mod custom_agents;
 mod custom_commands;
 mod device_auth;
+#[cfg(feature = "dictation")]
+mod dictation;
 mod discord;
 mod discord_inbound;
 mod discord_init;
@@ -3792,8 +3794,11 @@ fn read_repl_submission(
             .editor
             .run_edit_commands(&[EditCommand::Clear, EditCommand::InsertString(text)]);
     }
+    let prompt = prompt.to_owned();
+    #[cfg(feature = "dictation")]
+    let prompt = dictation::notice_above(prompt, fullscreen);
     let signal = editor.editor.read_line(&CrumbPrompt::new(
-        prompt.to_owned(),
+        prompt,
         format!("{status}  "),
         fullscreen,
         editor.dock.clone(),
@@ -3851,6 +3856,11 @@ fn read_repl_submission(
         }
         Signal::HostCommand(command) if command == permission_mode::CYCLE_HOST_COMMAND => {
             permission_mode::cycle();
+            ReplSubmission::Retry
+        }
+        #[cfg(feature = "dictation")]
+        Signal::HostCommand(command) if command == dictation::HOST_COMMAND => {
+            editor.dictate(cwd);
             ReplSubmission::Retry
         }
         Signal::HostCommand(command) if command.starts_with("crumb:toggle-tool-output:") => command
@@ -6801,6 +6811,12 @@ fn bottom_row_hint(renderer: Renderer, columns: u16, has_artifacts: bool) -> Str
         _ => {}
     }
     let agents = ACTIVE_AGENTS.load(Ordering::Relaxed);
+    #[cfg(feature = "dictation")]
+    if agents == 0
+        && let Some(notice) = dictation::notice()
+    {
+        return format!("  {}", renderer.composer_status(&notice));
+    }
     if agents > 0 {
         renderer.composer_active_hotkeys_with_agents(columns, agents)
     } else if has_artifacts {
@@ -15433,6 +15449,21 @@ struct InteractiveLineEditor {
 }
 
 impl InteractiveLineEditor {
+    /// Records one dictation and puts its text at the cursor, for review.
+    #[cfg(feature = "dictation")]
+    fn dictate(&mut self, cwd: &Path) {
+        let renderer = self.dock.as_ref().map(|dock| dock.renderer);
+        if let Some(transcript) = dictation::run(cwd, renderer) {
+            let text = dictation::spaced(
+                &transcript,
+                self.editor.current_buffer_contents(),
+                self.editor.current_insertion_point(),
+            );
+            self.editor
+                .run_edit_commands(&[EditCommand::InsertString(text)]);
+        }
+    }
+
     fn materialize_pastes(&mut self, command: &str, workspace: &Path) -> Result<(String, String)> {
         let mut artifacts = self
             .paste_artifacts
@@ -16043,6 +16074,14 @@ fn crumb_keybindings() -> reedline::Keybindings {
             modifiers,
             KeyCode::BackTab,
             ReedlineEvent::ExecuteHostCommand(permission_mode::CYCLE_HOST_COMMAND.to_owned()),
+        );
+    }
+    #[cfg(feature = "dictation")]
+    if let Some(key) = dictation::key() {
+        keybindings.add_binding(
+            key.modifiers,
+            key.code,
+            ReedlineEvent::ExecuteHostCommand(dictation::HOST_COMMAND.to_owned()),
         );
     }
     keybindings
