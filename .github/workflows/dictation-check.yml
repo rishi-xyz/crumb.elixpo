@@ -1,0 +1,28 @@
+name: Dictation check
+on:
+  push:
+    branches: [dictation-check-2]
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Intel, because Apple Silicon runners are often unavailable.
+        os: [macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: cargo test --workspace --all-targets --locked
+      - run: cargo build --release --locked -p crumb-cli
+      - uses: actions/upload-artifact@v7
+        with:
+          name: crumb-${{ matrix.os }}
+          path: |
+            target/release/crumb
+            target/release/crumb.exe
+      - run: cargo clippy -p crumb-cli --all-targets -- -D warnings
